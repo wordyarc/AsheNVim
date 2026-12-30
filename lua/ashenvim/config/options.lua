@@ -5,58 +5,58 @@ function M.setup()
   vim.g.maplocalleader = "\\"
   vim.g.markdown_recommended_style = 0
 
-  local opt = vim.opt
+  local o = vim.o
 
-  opt.autowrite = true
-  opt.clipboard = vim.env.SSH_CONNECTION and "" or "unnamedplus"
-  opt.confirm = true
-  opt.cursorline = true
-  opt.expandtab = true
-  opt.fillchars:append({ eob = " " })
-  opt.foldlevel = 99
-  opt.foldmethod = "indent"
-  opt.foldtext = ""
-  opt.formatoptions = "jcroqlnt"
-  opt.grepformat = "%f:%l:%c:%m"
+  o.autowrite = true
+  o.clipboard = vim.env.SSH_CONNECTION and "" or "unnamedplus"
+  o.confirm = true
+  o.cursorline = true
+  o.expandtab = true
+  o.fillchars = "eob: "
+  o.foldlevel = 99
+  o.foldmethod = "indent"
+  o.foldtext = ""
+  o.formatoptions = "jcroqlnt"
+  o.grepformat = "%f:%l:%c:%m"
   if vim.fn.executable("rg") == 1 then
-    opt.grepprg = "rg --vimgrep --smart-case"
+    o.grepprg = "rg --vimgrep --smart-case"
   end
-  opt.ignorecase = true
-  opt.inccommand = "nosplit"
-  opt.jumpoptions = "view"
-  opt.laststatus = 3
-  opt.linebreak = true
-  opt.list = true
-  opt.listchars = { tab = "> ", trail = "-", nbsp = "+" }
-  opt.mouse = "a"
-  opt.number = true
-  opt.pumheight = 10
-  opt.relativenumber = true
-  opt.scrolloff = 4
-  opt.shiftround = true
-  opt.shiftwidth = 2
-  opt.shortmess:append({ I = true, W = true, c = true })
-  opt.sidescrolloff = 8
-  opt.signcolumn = "yes"
-  opt.smartcase = true
-  opt.smartindent = true
-  opt.smoothscroll = true
-  opt.splitbelow = true
-  opt.splitkeep = "screen"
-  opt.splitright = true
-  opt.tabstop = 2
-  opt.termguicolors = true
-  opt.timeoutlen = 300
-  opt.undofile = true
-  opt.undolevels = 10000
+  o.ignorecase = true
+  o.inccommand = "nosplit"
+  o.jumpoptions = "view"
+  o.laststatus = 3
+  o.linebreak = true
+  o.list = true
+  o.listchars = "tab:> ,trail:-,nbsp:+"
+  o.mouse = "a"
+  o.number = true
+  o.pumheight = 10
+  o.relativenumber = true
+  o.scrolloff = 4
+  o.shiftround = true
+  o.shiftwidth = 2
+  vim.opt.shortmess:append("IWc")
+  o.sidescrolloff = 8
+  o.signcolumn = "yes"
+  o.smartcase = true
+  o.smartindent = true
+  o.smoothscroll = true
+  o.splitbelow = true
+  o.splitkeep = "screen"
+  o.splitright = true
+  o.tabstop = 2
+  o.termguicolors = true
+  o.timeoutlen = 300
+  o.undofile = true
+  o.undolevels = 10000
   -- Every external change snapshots the whole buffer into its undo file up to this many lines.
-  opt.undoreload = 1000
-  opt.updatetime = 200
-  opt.virtualedit = "block"
-  opt.wildmode = "longest:full,full"
-  opt.winborder = "rounded"
-  opt.winminwidth = 5
-  opt.wrap = false
+  o.undoreload = 1000
+  o.updatetime = 200
+  o.virtualedit = "block"
+  o.wildmode = "longest:full,full"
+  o.winborder = "rounded"
+  o.winminwidth = 5
+  o.wrap = false
 end
 
 return M

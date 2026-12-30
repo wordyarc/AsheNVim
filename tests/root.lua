@@ -15,6 +15,29 @@ t.describe("root.cwd", function()
   end)
 end)
 
+t.describe("root.project", function()
+  t.it("stays the same once a nested language server attaches", function()
+    local project = h.project({
+      [".git"] = {},
+      ["crate/Cargo.toml"] = {},
+      ["crate/src/main.txt"] = { "x" },
+    })
+    local buf = h.open(project .. "/crate/src/main.txt")
+    h.eq(root.project(buf), project)
+    h.fake_lsp(buf, { root_dir = project .. "/crate" })
+    h.eq(root.project(buf), project)
+  end)
+
+  t.it("falls back to cwd without a file or markers", function()
+    local buf = vim.api.nvim_create_buf(true, false)
+    t.cleanup(function()
+      vim.api.nvim_buf_delete(buf, { force = true })
+    end)
+    h.eq(root.project(buf), root.cwd())
+    h.eq(root.project(h.open(h.project({ ["notes.txt"] = { "x" } }) .. "/notes.txt")), root.cwd())
+  end)
+end)
+
 t.describe("root.get", function()
   t.it("falls back to cwd for an unnamed buffer", function()
     local buf = vim.api.nvim_create_buf(true, false)

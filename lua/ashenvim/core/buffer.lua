@@ -44,7 +44,7 @@ function M.delete(buf, opts)
 
   local ok, err = pcall(vim.api.nvim_buf_delete, buf, { force = opts.force == true })
   if not ok then
-    vim.notify(err, vim.log.levels.ERROR)
+    vim.notify(tostring(err), vim.log.levels.ERROR)
   end
   return ok
 end

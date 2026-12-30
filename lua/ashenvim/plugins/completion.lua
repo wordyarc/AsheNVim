@@ -1,13 +1,11 @@
 local M = {}
 
-M.plugin = "saghen/blink.cmp"
-
 ---@return LazyPluginSpec
 function M.spec()
   return {
-    M.plugin,
+    "saghen/blink.cmp",
     version = "1.*",
-    event = { "InsertEnter", "CmdlineEnter" },
+    event = "VeryLazy",
     dependencies = {
       "rafamadriz/friendly-snippets",
     },

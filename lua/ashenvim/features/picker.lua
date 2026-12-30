@@ -53,7 +53,10 @@ local root = require("ashenvim.core.root")
 ---@param opts? AshenPickerOptions|fun(): AshenPickerOptions
 local function open(picker, action, opts)
   return function()
-    local resolved = type(opts) == "function" and opts() or opts
+    local resolved = opts
+    if type(resolved) == "function" then
+      resolved = resolved()
+    end
     picker.open(action, resolved)
   end
 end

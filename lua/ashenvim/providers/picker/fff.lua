@@ -7,22 +7,21 @@ local actions = {
   resume = true,
 }
 
----@param fallback AshenPickerProvider
+---@param general_picker AshenPickerProvider handles every action FFF has no picker for
 ---@return AshenPickerProvider
-function M.new(fallback)
-  assert(type(fallback) == "table" and type(fallback.open) == "function", "FFF requires a picker fallback")
+function M.new(general_picker)
   local last_provider
 
   return {
     open = function(action, opts)
       opts = opts or {}
-      if action == "resume" and last_provider == "fallback" then
-        fallback.open(action, opts)
+      if action == "resume" and last_provider == "general" then
+        general_picker.open(action, opts)
         return
       end
       if not actions[action] then
-        last_provider = "fallback"
-        fallback.open(action, opts)
+        last_provider = "general"
+        general_picker.open(action, opts)
         return
       end
 

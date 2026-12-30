@@ -24,9 +24,9 @@ end
 ---@param files table<string, string[]> relative path -> lines
 ---@return string root resolved through symlinks, as buffer names are
 function M.project(files)
-  local root = vim.fn.tempname()
-  vim.fn.mkdir(root, "p")
-  root = vim.uv.fs_realpath(root)
+  local created = vim.fn.tempname()
+  vim.fn.mkdir(created, "p")
+  local root = assert(vim.uv.fs_realpath(created))
   for path, lines in pairs(files) do
     local full = root .. "/" .. path
     vim.fn.mkdir(vim.fs.dirname(full), "p")
@@ -136,10 +136,11 @@ end
 ---@param opts { name?: string, root_dir: string, capabilities?: table, workspace_folders?: string[] }
 ---@return vim.lsp.Client
 function M.fake_lsp(buf, opts)
-  local name = opts.name or "ashenvim-test-" .. buf
+  local name = opts.name or ("ashenvim-test-" .. buf)
   local workspace_folders
   if opts.workspace_folders then
     workspace_folders = vim.tbl_map(function(folder)
+      ---@diagnostic disable-next-line: deprecated -- vim.uri.from_fname() requires Neovim 0.13
       return { uri = vim.uri_from_fname(folder), name = folder }
     end, opts.workspace_folders)
   end
@@ -178,16 +179,24 @@ function M.spec(specs, name)
   error("plugin spec is missing: " .. name, 2)
 end
 
----@param spec LazyPluginSpec
+---@param spec { keys: LazyKeysSpec[] }
 ---@param lhs string
 ---@return LazyKeysSpec
 function M.key(spec, lhs)
-  for _, key in ipairs(spec.keys or {}) do
+  for _, key in ipairs(spec.keys) do
     if key[1] == lhs then
       return key
     end
   end
   error("plugin key is missing: " .. lhs, 2)
+end
+
+---@param spec { keys: LazyKeysSpec[] }
+---@param lhs string
+function M.press(spec, lhs)
+  local action = M.key(spec, lhs)[2]
+  assert(type(action) == "function", lhs .. " does not run a function")
+  action()
 end
 
 return M

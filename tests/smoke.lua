@@ -8,7 +8,7 @@ t.describe("config", function()
   end)
 
   t.it("does not create a global facade", function()
-    h.eq(_G.AsheNVim, nil)
+    h.eq(rawget(_G, "AsheNVim"), nil)
   end)
 
   t.it("initializes lazy.nvim", function()
@@ -18,6 +18,26 @@ t.describe("config", function()
   t.it("applies the colorscheme", function()
     h.eq(vim.g.colors_name, "cyberdream")
   end)
+end)
+
+t.describe("startup", function()
+  for _, module in ipairs({ "conform", "diffview", "neo-tree", "outline", "snacks", "telescope" }) do
+    t.it(("leaves %s unloaded until it is used"):format(module), function()
+      h.eq(package.loaded[module], nil)
+    end)
+  end
+
+  for _, module in ipairs({ "blink.cmp", "fff", "gitsigns", "which-key" }) do
+    t.it(("has %s ready after the first screen"):format(module), function()
+      assert(package.loaded[module], module .. " is not loaded")
+    end)
+  end
+
+  for _, command in ipairs({ "ConformInfo", "DiffviewOpen", "MasonToolsInstallSync", "Neotree", "Outline", "Telescope" }) do
+    t.it(("offers :%s"):format(command), function()
+      h.eq(vim.fn.exists(":" .. command), 2)
+    end)
+  end
 end)
 
 t.describe("keymaps", function()
@@ -45,6 +65,33 @@ t.describe("keymaps", function()
   end
 end)
 
+t.describe("bracket navigation", function()
+  t.it("moves through buffers by count", function()
+    local project = h.project({ ["a"] = {}, ["b"] = {}, ["c"] = {}, ["d"] = {} })
+    local first = h.open(project .. "/a")
+    h.open(project .. "/b")
+    h.open(project .. "/c")
+    local last = h.open(project .. "/d")
+    vim.cmd.buffer(first)
+
+    vim.api.nvim_feedkeys("3]b", "xt", false)
+
+    h.eq(vim.api.nvim_get_current_buf(), last)
+  end)
+
+  t.it("moves through the quickfix list by count", function()
+    local buf = h.open(h.project({ ["notes.txt"] = { "one", "two", "three" } }) .. "/notes.txt")
+    vim.fn.setqflist({ { bufnr = buf, lnum = 1 }, { bufnr = buf, lnum = 2 }, { bufnr = buf, lnum = 3 } })
+    t.cleanup(function()
+      vim.fn.setqflist({})
+    end)
+
+    vim.api.nvim_feedkeys("2]q", "xt", false)
+
+    h.eq(vim.fn.getqflist({ idx = 0 }).idx, 3)
+  end)
+end)
+
 t.describe("diagnostic jumps", function()
   t.it("shows the target diagnostic in a float", function()
     local buf = h.open(h.project({ ["notes.txt"] = { "one", "two" } }) .. "/notes.txt")
@@ -54,15 +101,17 @@ t.describe("diagnostic jumps", function()
     vim.fn.maparg("]d", "n", false, true).callback()
 
     local function float()
-      return vim.iter(vim.api.nvim_list_wins()):find(function(win)
-        return vim.api.nvim_win_get_config(win).relative ~= ""
-      end)
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        if vim.api.nvim_win_get_config(win).relative ~= "" then
+          return win
+        end
+      end
     end
     h.wait_for("the diagnostic float did not open", function()
       return float() ~= nil
     end)
     t.cleanup(function()
-      vim.api.nvim_win_close(float(), true)
+      vim.api.nvim_win_close(assert(float()), true)
     end)
     h.eq(vim.api.nvim_win_get_cursor(0)[1], 2)
   end)
@@ -92,36 +141,50 @@ t.describe("bootstrap.build", function()
   end)
 end)
 
-t.describe("picker specs", function()
-  t.it("loads FFF eagerly with keys and a binary build", function()
-    local fff = spec("dmtrKovalenko/fff.nvim")
-    h.eq(fff.lazy, false)
-    assert(#fff.keys > 0, "FFF keys are missing")
-    h.eq(type(fff.build), "function")
-    h.eq(fff.opts.lazy_sync, true)
+---@param filetype string
+---@return integer? win
+local function window_of(filetype)
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == filetype then
+      return win
+    end
+  end
+end
+
+local function column_of(win)
+  return vim.api.nvim_win_get_position(win)[2]
+end
+
+t.describe("side panels", function()
+  t.it("shows the explorer on the right with hidden files", function()
+    local project = h.project({ [".git"] = {}, [".hidden"] = {}, ["notes.txt"] = { "x" } })
+    h.open(project .. "/notes.txt")
+    t.cleanup(function()
+      vim.cmd("Neotree close")
+    end)
+
+    h.press(spec("nvim-neo-tree/neo-tree.nvim"), "<leader>e")
+
+    h.wait_for("the explorer did not list the hidden file", function()
+      local win = window_of("neo-tree")
+      local lines = win and vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false) or {}
+      return table.concat(lines, "\n"):find(".hidden", 1, true) ~= nil
+    end)
+    assert(column_of(window_of("neo-tree")) > 0, "the explorer is not on the right")
   end)
 
-  t.it("keeps Telescope as a lazy fallback", function()
-    local telescope = spec("nvim-telescope/telescope.nvim")
-    h.eq(telescope.cmd, "Telescope")
-    h.eq(telescope.keys, nil)
-  end)
-end)
+  t.it("shows the outline on the left", function()
+    h.open(h.project({ ["notes.md"] = { "# One", "", "## Two" } }) .. "/notes.md")
+    t.cleanup(function()
+      vim.cmd("OutlineClose")
+    end)
 
-t.describe("explorer and outline specs", function()
-  t.it("opens Neo-tree on the right with hidden files visible", function()
-    local explorer = spec("nvim-neo-tree/neo-tree.nvim")
-    h.eq(explorer.cmd, "Neotree")
-    assert(#explorer.keys > 0, "explorer keys are missing")
-    h.eq(explorer.opts.window.position, "right")
-    h.eq(explorer.opts.filesystem.filtered_items.visible, true)
-  end)
+    vim.cmd("Outline")
 
-  t.it("opens the outline on the left", function()
-    local outline = spec("hedyhli/outline.nvim")
-    h.has(outline.cmd, "Outline")
-    assert(#outline.keys > 0, "outline keys are missing")
-    h.eq(outline.opts.outline_window.position, "left")
+    h.wait_for("the outline did not open", function()
+      return window_of("Outline") ~= nil
+    end)
+    h.eq(column_of(window_of("Outline")), 0)
   end)
 end)
 
@@ -135,18 +198,24 @@ t.describe("terminal and lazygit", function()
     h.open(project .. "/notes.txt")
   end)
 
-  t.it("loads snacks only through its keys", function()
-    h.eq(terminal.lazy, nil)
-    h.eq(lazygit.lazy, nil)
-    assert(#terminal.keys > 0 and #lazygit.keys > 0, "snacks keys are missing")
-  end)
+  t.it("hides the focused terminal even when Neovim runs outside the project", function()
+    h.stub(vim.o, "shell", "cat")
+    t.cleanup(function()
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.bo[buf].buftype == "terminal" then
+          vim.api.nvim_buf_delete(buf, { force = true })
+        end
+      end
+    end)
+    assert(vim.fn.getcwd() ~= project, "the test needs a foreign cwd")
 
-  t.it("configures both snacks features", function()
-    h.eq(type(terminal.opts.terminal), "table")
-    h.eq(type(lazygit.opts.lazygit), "table")
-    local modes = h.key(terminal, "<C-/>").mode
-    h.has(modes, "n")
-    h.has(modes, "t")
+    h.press(terminal, "<C-/>")
+    h.eq(vim.bo.buftype, "terminal")
+    h.eq(#vim.api.nvim_list_wins(), 2)
+
+    h.press(terminal, "<C-/>")
+    h.eq(vim.bo.buftype, "")
+    h.eq(#vim.api.nvim_list_wins(), 1)
   end)
 
   t.it("opens terminals in the project root or cwd", function()
@@ -163,9 +232,9 @@ t.describe("terminal and lazygit", function()
       }),
     })
 
-    h.key(terminal, "<leader>fT")[2]()
-    h.key(terminal, "<leader>ft")[2]()
-    h.key(terminal, "<C-/>")[2]()
+    h.press(terminal, "<leader>fT")
+    h.press(terminal, "<leader>ft")
+    h.press(terminal, "<C-/>")
 
     h.eq(calls, {
       { action = "toggle" },
@@ -190,8 +259,8 @@ t.describe("terminal and lazygit", function()
     end)
     local calls = lazygit_calls()
 
-    h.key(lazygit, "<leader>gg")[2]()
-    h.key(lazygit, "<leader>gG")[2]()
+    h.press(lazygit, "<leader>gg")
+    h.press(lazygit, "<leader>gG")
 
     h.eq(calls, { { opts = { cwd = project } }, {} })
   end)
@@ -203,8 +272,8 @@ t.describe("terminal and lazygit", function()
     local calls = lazygit_calls()
     local notifications = h.notifications()
 
-    h.key(lazygit, "<leader>gg")[2]()
-    h.key(lazygit, "<leader>gG")[2]()
+    h.press(lazygit, "<leader>gg")
+    h.press(lazygit, "<leader>gG")
 
     local warning = { message = "lazygit is not installed", level = vim.log.levels.WARN }
     h.eq(calls, {})
@@ -213,66 +282,22 @@ t.describe("terminal and lazygit", function()
 end)
 
 t.describe("git specs", function()
-  t.it("triggers diffview by command and toggle key", function()
-    local diffview = spec("sindrets/diffview.nvim")
-    h.has(diffview.cmd, "DiffviewOpen")
-    h.eq(type(h.key(diffview, "<leader>gd")[2]), "function")
-  end)
-
   t.it("closes diffview with q from every main panel", function()
-    local keymaps = spec("sindrets/diffview.nvim").opts().keymaps
+    local opts = spec("sindrets/diffview.nvim").opts --[[@as fun(): table]]
+    local keymaps = opts().keymaps
     local close = { "n", "q", require("diffview.actions").close, { desc = "Close diff view" } }
     for _, panel in ipairs({ "view", "file_panel", "file_history_panel" }) do
       h.eq(keymaps[panel][1], close)
     end
   end)
-
-  t.it("loads gitsigns after the first screen with buffer mappings", function()
-    local gitsigns = spec("lewis6991/gitsigns.nvim")
-    h.eq(gitsigns.event, "VeryLazy")
-    h.eq(type(gitsigns.opts.on_attach), "function")
-    h.eq(type(h.key(gitsigns, "<leader>uG")[2]), "function")
-  end)
 end)
 
-t.describe("editing specs", function()
-  t.it("loads completion on insert and cmdline", function()
-    local completion = spec("saghen/blink.cmp")
-    h.has(completion.event, "InsertEnter")
-    h.has(completion.event, "CmdlineEnter")
-  end)
-
-  t.it("configures formatters per filetype", function()
-    local formatting = spec("stevearc/conform.nvim")
-    h.eq(formatting.lazy, true)
-    h.eq(formatting.cmd, "ConformInfo")
-    h.eq(formatting.opts.formatters_by_ft.lua[1], "stylua")
-    h.eq(formatting.opts.formatters_by_ft.rust[1], "rustfmt")
-    h.eq(formatting.opts.default_format_opts.lsp_format, "fallback")
-    h.has(h.key(formatting, "<leader>cf").mode, "x")
-  end)
-
-  t.it("installs the required tools on demand", function()
-    local tooling = spec("WhoIsSethDaniel/mason-tool-installer.nvim")
-    h.eq(tooling.lazy, nil)
-    h.has(tooling.cmd, "MasonToolsInstallSync")
-    for _, tool in ipairs({ "stylua", "tree-sitter-cli", "lua-language-server", "rust-analyzer" }) do
-      h.has(tooling.opts.ensure_installed, tool)
-    end
-  end)
-
-  t.it("tracks the Tree-sitter main branch with the required parsers", function()
-    local treesitter = spec("nvim-treesitter/nvim-treesitter")
-    h.eq(treesitter.branch, "main")
-    h.eq(treesitter.lazy, false)
-    h.has(treesitter.opts.ensure_installed, "kotlin")
-    h.has(treesitter.opts.ensure_installed, "rust")
-  end)
-
-  t.it("loads LSP after the first screen with completion as a dependency", function()
-    local lsp = spec("neovim/nvim-lspconfig")
-    h.eq(lsp.event, "VeryLazy")
-    h.has(lsp.dependencies, "saghen/blink.cmp")
+t.describe("formatting", function()
+  t.it("picks a formatter per filetype", function()
+    local project = h.project({ ["module.lua"] = {}, ["main.rs"] = {} })
+    local conform = require("conform")
+    h.eq(conform.list_formatters_for_buffer(h.open(project .. "/module.lua")), { "stylua" })
+    h.eq(conform.list_formatters_for_buffer(h.open(project .. "/main.rs")), { "rustfmt" })
   end)
 end)
 
@@ -293,15 +318,28 @@ t.describe("picker feature", function()
     keys[1][2]()
     h.eq(calls[1].action, "buffers")
   end)
+
+  t.it("resolves the directory on every press", function()
+    local calls, picker = recording_picker()
+    local feature = { keys = require("ashenvim.features.picker").keys(picker) }
+    local projects = { h.project({ [".git"] = {}, ["a"] = {} }), h.project({ [".git"] = {}, ["a"] = {} }) }
+
+    for _, project in ipairs(projects) do
+      h.open(project .. "/a")
+      h.press(feature, "<leader>ff")
+    end
+
+    h.eq({ calls[1].opts.cwd, calls[2].opts.cwd }, projects)
+  end)
 end)
 
 t.describe("fff provider", function()
   local calls, fff_calls, provider
 
   t.before_each(function()
-    local fallback
-    calls, fallback = recording_picker()
-    provider = require("ashenvim.providers.picker.fff").new(fallback)
+    local general_picker
+    calls, general_picker = recording_picker()
+    provider = require("ashenvim.providers.picker.fff").new(general_picker)
     fff_calls = {}
     h.stub_module("fff", {
       find_files_in_dir = function(directory)
@@ -339,7 +377,7 @@ t.describe("fff provider", function()
     h.eq(fff_calls[1].opts.grep.modes[1], "regex")
   end)
 
-  t.it("delegates unsupported actions to the fallback and resumes there", function()
+  t.it("hands other actions to the general picker and resumes there", function()
     provider.open("buffers", { sort = "mru", ignore_current = true })
     provider.open("resume")
     h.eq(calls, {

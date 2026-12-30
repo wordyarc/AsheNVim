@@ -86,6 +86,7 @@ function M.setup(picker)
       local buf = event.buf
       vim.lsp.util.buf_clear_references(buf)
 
+      ---@param client vim.lsp.Client
       local still_supported = vim.iter(vim.lsp.get_clients({ bufnr = buf })):any(function(client)
         return client.id ~= event.data.client_id and client:supports_method("textDocument/documentHighlight", buf)
       end)

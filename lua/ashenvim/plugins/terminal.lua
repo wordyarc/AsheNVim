@@ -6,12 +6,21 @@ local function terminal_cwd()
   require("snacks").terminal()
 end
 
+---snacks tells terminals apart by directory and count, so a focused terminal has to keep its own.
+local function root_terminal()
+  local focused = vim.b.snacks_terminal
+  if focused then
+    return { cwd = focused.cwd, count = vim.v.count ~= 0 and vim.v.count or focused.id }
+  end
+  return { cwd = root.project() }
+end
+
 local function terminal_root()
-  require("snacks").terminal(nil, { cwd = root.get() })
+  require("snacks").terminal(nil, root_terminal())
 end
 
 local function focus_terminal_root()
-  require("snacks").terminal.focus(nil, { cwd = root.get() })
+  require("snacks").terminal.focus(nil, root_terminal())
 end
 
 ---@return LazyPluginSpec

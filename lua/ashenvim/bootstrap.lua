@@ -1,18 +1,18 @@
 local M = {}
 
----@return LazySpec
+---@return LazyPluginSpec[]
 function M.build()
-  local picker_fallback = require("ashenvim.providers.picker.telescope")
-  local picker = require("ashenvim.providers.picker.fff").new(picker_fallback)
-  local explorer = require("ashenvim.providers.explorer.neo_tree")
-  local completion = require("ashenvim.providers.completion.blink")
+  local general_picker = require("ashenvim.providers.picker.telescope")
+  local picker = require("ashenvim.providers.picker.fff").new(general_picker)
 
   local specs = {
     require("ashenvim.plugins.colorscheme").spec(),
+    require("ashenvim.plugins.completion").spec(),
     require("ashenvim.plugins.diffview").spec(),
     require("ashenvim.plugins.formatting").spec(),
     require("ashenvim.plugins.gitsigns").spec(),
     require("ashenvim.plugins.lazygit").spec(),
+    require("ashenvim.plugins.neo_tree").spec(),
     require("ashenvim.plugins.outline").spec(),
     require("ashenvim.plugins.terminal").spec(),
     require("ashenvim.plugins.tooling").spec(),
@@ -21,22 +21,10 @@ function M.build()
     require("ashenvim.providers.picker.fff").spec({
       keys = require("ashenvim.features.picker").keys(picker),
     }),
-    picker_fallback.spec(),
-    explorer.spec({
-      keys = require("ashenvim.features.explorer").keys(explorer),
-    }),
-    completion.spec(),
+    general_picker.spec(),
   }
 
-  vim.list_extend(
-    specs,
-    require("ashenvim.plugins.lsp").spec({
-      picker = picker,
-      completion = completion,
-    })
-  )
-
-  return specs
+  return vim.list_extend(specs, require("ashenvim.plugins.lsp").spec(picker))
 end
 
 return M

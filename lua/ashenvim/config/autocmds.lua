@@ -15,6 +15,7 @@ function M.setup()
     group = group,
     desc = "Highlight yanked text",
     callback = function()
+      ---@diagnostic disable-next-line: deprecated -- vim.hl.hl_op() requires Neovim 0.13
       local highlight = vim.hl.hl_op or vim.hl.on_yank
       highlight()
     end,

@@ -16,8 +16,9 @@ end
 
 local function toggle_option(name, label)
   return function()
-    local value = not vim.opt_local[name]:get()
-    vim.opt_local[name] = value
+    local scope = { scope = "local" }
+    local value = not vim.api.nvim_get_option_value(name, scope)
+    vim.api.nvim_set_option_value(name, value, scope)
     vim.notify(("%s: %s"):format(label, value and "on" or "off"))
   end
 end
@@ -64,8 +65,6 @@ function M.setup()
 
   map("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Previous buffer" })
   map("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next buffer" })
-  map("n", "[b", "<cmd>bprevious<cr>", { desc = "Previous buffer" })
-  map("n", "]b", "<cmd>bnext<cr>", { desc = "Next buffer" })
   map("n", "<leader>bb", "<cmd>buffer #<cr>", { desc = "Switch to other buffer" })
   map("n", "<leader>`", "<cmd>buffer #<cr>", { desc = "Switch to other buffer" })
   map("n", "<leader>bd", function()
@@ -108,8 +107,6 @@ function M.setup()
   map("n", "<leader>fn", "<cmd>enew<cr>", { desc = "New file" })
   map("n", "<leader>xl", toggle_list("location"), { desc = "Location list" })
   map("n", "<leader>xq", toggle_list("quickfix"), { desc = "Quickfix list" })
-  map("n", "[q", vim.cmd.cprev, { desc = "Previous quickfix" })
-  map("n", "]q", vim.cmd.cnext, { desc = "Next quickfix" })
 
   map("n", "<leader>cd", vim.diagnostic.open_float, { desc = "Line diagnostics" })
   map("n", "]d", diagnostic_jump(1), { desc = "Next diagnostic" })

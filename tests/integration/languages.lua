@@ -45,6 +45,7 @@ t.describe("rust", function()
 
   t.it("attaches rust-analyzer with hover and completion", function()
     assert_supports(client, buf, "textDocument/hover", "textDocument/completion")
+    ---@param mapping vim.api.keyset.get_keymap
     local info = vim.iter(vim.api.nvim_buf_get_keymap(buf, "n")):find(function(mapping)
       return mapping.desc == "LSP info"
     end)

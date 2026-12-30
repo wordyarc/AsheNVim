@@ -4,7 +4,6 @@ local M = {}
 function M.spec()
   return {
     "stevearc/conform.nvim",
-    lazy = true,
     cmd = "ConformInfo",
     keys = {
       {

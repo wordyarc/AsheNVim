@@ -1,15 +1,15 @@
 local M = {}
 
----@class AshenCompletionProvider
----@field plugin string
-
----@param providers { picker: AshenPickerProvider, completion: AshenCompletionProvider }
----@return LazySpec
-function M.spec(providers)
+---@param picker AshenPickerProvider
+---@return LazyPluginSpec[]
+function M.spec(picker)
   local servers = {
     lua_ls = {
       settings = {
         Lua = {
+          runtime = {
+            version = "LuaJIT",
+          },
           completion = {
             callSnippet = "Replace",
           },
@@ -42,10 +42,10 @@ function M.spec(providers)
       dependencies = {
         "mason-org/mason.nvim",
         -- Registers its LSP client capabilities on load, so it must load before servers start.
-        providers.completion.plugin,
+        "saghen/blink.cmp",
       },
       config = function()
-        require("ashenvim.features.lsp").setup(providers.picker)
+        require("ashenvim.features.lsp").setup(picker)
 
         vim.diagnostic.config({
           severity_sort = true,

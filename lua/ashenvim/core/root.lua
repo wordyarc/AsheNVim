@@ -25,6 +25,16 @@ function M.cwd()
   return vim.fs.normalize(vim.fn.getcwd())
 end
 
+---Resolve the root from files alone, so it does not change once a language server attaches.
+---@param buf? integer
+---@return string
+function M.project(buf)
+  local path = vim.api.nvim_buf_get_name(buf or 0)
+  local root = path ~= "" and vim.fs.root(path, markers)
+  return root and vim.fs.normalize(root) or M.cwd()
+end
+
+---Resolve the most specific LSP root containing the buffer, or the project root without one.
 ---@param buf? integer
 ---@return string
 function M.get(buf)
@@ -41,6 +51,7 @@ function M.get(buf)
     end
 
     for _, folder in ipairs(client.workspace_folders or {}) do
+      ---@diagnostic disable-next-line: deprecated -- vim.uri.to_fname() requires Neovim 0.13
       local workspace = vim.uri_to_fname(folder.uri)
       if path == "" or contains(workspace, path) then
         roots[#roots + 1] = workspace
@@ -51,18 +62,7 @@ function M.get(buf)
   table.sort(roots, function(a, b)
     return #a > #b
   end)
-  if roots[1] then
-    return vim.fs.normalize(roots[1])
-  end
-
-  if path ~= "" then
-    local root = vim.fs.root(path, markers)
-    if root then
-      return vim.fs.normalize(root)
-    end
-  end
-
-  return M.cwd()
+  return roots[1] and vim.fs.normalize(roots[1]) or M.project(buf)
 end
 
 return M

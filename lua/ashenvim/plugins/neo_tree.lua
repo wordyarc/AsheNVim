@@ -1,23 +1,29 @@
 local M = {}
 
----@param opts? { cwd?: string, source?: "filesystem"|"buffers"|"git_status" }
-function M.open(opts)
-  opts = opts or {}
-  require("neo-tree.command").execute({
-    dir = opts.cwd,
-    source = opts.source or "filesystem",
-    toggle = true,
-  })
+local root = require("ashenvim.core.root")
+
+---@param source "filesystem"|"buffers"|"git_status"
+---@param dir? fun(): string
+local function toggle(source, dir)
+  return function()
+    require("neo-tree.command").execute({ source = source, dir = dir and dir(), toggle = true })
+  end
 end
 
----@param opts { keys: LazyKeysSpec[] }
 ---@return LazyPluginSpec
-function M.spec(opts)
+function M.spec()
   return {
     "nvim-neo-tree/neo-tree.nvim",
     branch = "v3.x",
     cmd = "Neotree",
-    keys = opts.keys,
+    keys = {
+      { "<leader>fe", toggle("filesystem", root.get), desc = "Explorer (root)" },
+      { "<leader>fE", toggle("filesystem", root.cwd), desc = "Explorer (cwd)" },
+      { "<leader>e", toggle("filesystem", root.get), desc = "Explorer (root)" },
+      { "<leader>E", toggle("filesystem", root.cwd), desc = "Explorer (cwd)" },
+      { "<leader>ge", toggle("git_status"), desc = "Git explorer" },
+      { "<leader>be", toggle("buffers"), desc = "Buffer explorer" },
+    },
     dependencies = {
       "nvim-lua/plenary.nvim",
       "MunifTanjim/nui.nvim",
@@ -84,9 +90,6 @@ function M.spec(opts)
         },
       },
     },
-    config = function(_, neo_tree_opts)
-      require("neo-tree").setup(neo_tree_opts)
-    end,
   }
 end
 
