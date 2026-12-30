@@ -69,10 +69,7 @@ function M.spec()
     branch = "main",
     lazy = false,
     build = update_parsers,
-    opts = {
-      ensure_installed = parsers,
-    },
-    config = function(_, opts)
+    config = function()
       local treesitter = require("nvim-treesitter")
       treesitter.setup()
 
@@ -93,7 +90,7 @@ function M.spec()
         local installed = treesitter.get_installed("parsers")
         local missing = vim.tbl_filter(function(parser)
           return not vim.tbl_contains(installed, parser)
-        end, opts.ensure_installed)
+        end, parsers)
         if #missing == 0 then
           enable_loaded()
           return
@@ -115,7 +112,7 @@ function M.spec()
         group = group,
         callback = function(event)
           local missing = enable(event.buf)
-          if missing and vim.tbl_contains(opts.ensure_installed, missing) then
+          if missing and vim.tbl_contains(parsers, missing) then
             install_missing()
           end
         end,

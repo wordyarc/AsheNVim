@@ -19,6 +19,11 @@ local function contains(root, path)
   return path == root or vim.startswith(path, root .. "/")
 end
 
+-- The runtime can be installed inside an unrelated repository, such as the Homebrew one.
+local function is_runtime_file(path)
+  return contains(vim.env.VIMRUNTIME, path)
+end
+
 ---Return Neovim's effective current directory, including local directory scopes.
 ---@return string
 function M.cwd()
@@ -30,6 +35,9 @@ end
 ---@return string
 function M.project(buf)
   local path = vim.api.nvim_buf_get_name(buf or 0)
+  if is_runtime_file(path) then
+    return vim.fs.normalize(vim.env.VIMRUNTIME)
+  end
   local root = path ~= "" and vim.fs.root(path, markers)
   return root and vim.fs.normalize(root) or M.cwd()
 end
@@ -42,6 +50,9 @@ function M.get(buf)
     buf = vim.api.nvim_get_current_buf()
   end
   local path = vim.api.nvim_buf_get_name(buf)
+  if is_runtime_file(path) then
+    return M.project(buf)
+  end
   local roots = {}
 
   for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do

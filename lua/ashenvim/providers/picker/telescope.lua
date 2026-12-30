@@ -58,6 +58,15 @@ function M.open(action, opts)
   require("telescope.builtin")[builtin](telescope_opts)
 end
 
+---@param callback fun()
+function M.on_open(callback)
+  vim.api.nvim_create_autocmd("User", {
+    group = vim.api.nvim_create_augroup("AsheNVimTelescope", { clear = true }),
+    pattern = "TelescopeFindPre",
+    callback = callback,
+  })
+end
+
 ---@return LazyPluginSpec
 function M.spec()
   return {

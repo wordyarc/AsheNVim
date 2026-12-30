@@ -40,17 +40,11 @@ function M.spec()
           local path = vim.api.nvim_buf_get_name(event.buf)
           local stat = path ~= "" and vim.uv.fs_stat(path) or nil
           if stat and stat.type == "directory" then
-            require("neo-tree")
-            vim.schedule(function()
-              require("neo-tree.command").execute({ dir = path, source = "filesystem" })
-            end)
+            require("neo-tree.setup.netrw").hijack()
             return true
           end
         end,
       })
-    end,
-    deactivate = function()
-      vim.cmd("Neotree close")
     end,
     opts = {
       sources = { "filesystem", "buffers", "git_status" },

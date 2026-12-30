@@ -1,10 +1,29 @@
 local M = {}
 
+local lazy_path = require("ashenvim.core.lazy").path
+
+local function is_library_file(buf)
+  local path = vim.uv.fs_realpath(vim.api.nvim_buf_get_name(buf))
+  return path ~= nil
+    and vim.iter({ vim.env.VIMRUNTIME, vim.fs.dirname(lazy_path) }):any(function(directory)
+      local library = vim.uv.fs_realpath(directory)
+      return library ~= nil and vim.fs.relpath(library, path) ~= nil
+    end)
+end
+
+-- Every library has its own root, and each one would start another server of several hundred megabytes.
+local function reuse_for_libraries(client, config, buf)
+  return client.name == config.name
+    and not client:is_stopped()
+    and (client.root_dir == config.root_dir or is_library_file(buf))
+end
+
 ---@param picker AshenPickerProvider
 ---@return LazyPluginSpec[]
 function M.spec(picker)
   local servers = {
     lua_ls = {
+      reuse_client = reuse_for_libraries,
       settings = {
         Lua = {
           runtime = {
@@ -18,7 +37,7 @@ function M.spec(picker)
           },
           workspace = {
             checkThirdParty = false,
-            library = { vim.env.VIMRUNTIME, require("ashenvim.core.lazy").path },
+            library = { vim.env.VIMRUNTIME, lazy_path },
           },
         },
       },

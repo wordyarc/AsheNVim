@@ -307,6 +307,9 @@ local function recording_picker()
     open = function(action, opts)
       calls[#calls + 1] = { action = action, opts = opts }
     end,
+    on_open = function(callback)
+      calls.opened = callback
+    end,
   }
   return calls, picker
 end
@@ -351,6 +354,9 @@ t.describe("fff provider", function()
       live_grep_under_cursor = function(opts)
         fff_calls[#fff_calls + 1] = { action = "grep_string", opts = opts }
       end,
+      resume = function()
+        fff_calls[#fff_calls + 1] = { action = "resume" }
+      end,
     })
   end)
 
@@ -378,12 +384,22 @@ t.describe("fff provider", function()
   end)
 
   t.it("hands other actions to the general picker and resumes there", function()
+    provider.open("grep", { cwd = "/tmp/project" })
     provider.open("buffers", { sort = "mru", ignore_current = true })
+    calls.opened()
     provider.open("resume")
-    h.eq(calls, {
+    h.eq({ calls[1], calls[2] }, {
       { action = "buffers", opts = { sort = "mru", ignore_current = true } },
       { action = "resume", opts = {} },
     })
+  end)
+
+  t.it("still resumes its own search after a jump that opened no picker", function()
+    provider.open("grep", { cwd = "/tmp/project" })
+    provider.open("definitions")
+    provider.open("resume")
+    h.eq(#calls, 1)
+    h.eq(fff_calls[2], { action = "resume" })
   end)
 end)
 
@@ -399,6 +415,21 @@ t.describe("telescope provider", function()
     h.eq(received.sort_mru, true)
     h.eq(received.sort_lastused, true)
     h.eq(received.ignore_current_buffer, true)
+  end)
+
+  t.it("reports the pickers it opens", function()
+    local telescope = require("ashenvim.providers.picker.telescope")
+    local opened = 0
+    telescope.on_open(function()
+      opened = opened + 1
+    end)
+
+    telescope.open("registers")
+    t.cleanup(function()
+      require("telescope.actions").close(vim.api.nvim_get_current_buf())
+    end)
+
+    h.eq(opened, 1)
   end)
 end)
 
@@ -423,6 +454,19 @@ t.describe("lsp feature", function()
   t.it("advertises completion capabilities to every server", function()
     h.open(h.project({ ["notes.txt"] = { "x" } }) .. "/notes.txt")
     h.eq(vim.lsp.config["*"].capabilities, require("blink.cmp").get_lsp_capabilities())
+  end)
+
+  t.it("shares lua_ls with library files but not between projects", function()
+    local project, other = h.project({ ["a.txt"] = {} }), h.project({ ["b.txt"] = {} })
+    local client = h.fake_lsp(h.open(project .. "/a.txt"), { name = "lua_ls", root_dir = project })
+    local function reused(path, root_dir)
+      return vim.lsp.config.lua_ls.reuse_client(client, { name = "lua_ls", root_dir = root_dir }, h.open(path))
+    end
+
+    h.eq(reused(project .. "/a.txt", project), true)
+    h.eq(reused(other .. "/b.txt", other), false)
+    h.eq(reused(vim.env.VIMRUNTIME .. "/filetype.lua", "/elsewhere"), true)
+    h.eq(reused(require("ashenvim.core.lazy").path .. "/README.md", "/elsewhere"), true)
   end)
 
   t.it("stops highlighting references once no client supports it", function()

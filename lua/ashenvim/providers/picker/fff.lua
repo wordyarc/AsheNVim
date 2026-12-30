@@ -7,20 +7,21 @@ local actions = {
   resume = true,
 }
 
----@param general_picker AshenPickerProvider handles every action FFF has no picker for
+---@class AshenGeneralPicker: AshenPickerProvider
+---@field on_open fun(callback: fun()) an action may finish without opening a picker
+
+---@param general_picker AshenGeneralPicker handles every action FFF has no picker for
 ---@return AshenPickerProvider
 function M.new(general_picker)
   local last_provider
+  general_picker.on_open(function()
+    last_provider = "general"
+  end)
 
   return {
     open = function(action, opts)
       opts = opts or {}
-      if action == "resume" and last_provider == "general" then
-        general_picker.open(action, opts)
-        return
-      end
-      if not actions[action] then
-        last_provider = "general"
+      if not actions[action] or (action == "resume" and last_provider == "general") then
         general_picker.open(action, opts)
         return
       end
