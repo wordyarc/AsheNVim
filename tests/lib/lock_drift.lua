@@ -20,9 +20,14 @@ end
 if #drifted > 0 then
   table.sort(drifted)
   io.stderr:write(
-    ("warning: %d installed plugins differ from lazy-lock.json, run :Lazy restore\n  %s\n\n"):format(
+    ("%d installed plugins differ from lazy-lock.json:\n  %s\nRestore them with:\n  %s\n"):format(
       #drifted,
-      table.concat(drifted, ", ")
+      table.concat(drifted, ", "),
+      ("XDG_CONFIG_HOME='%s' NVIM_APPNAME='%s' nvim --headless '+Lazy! restore' +qa"):format(
+        vim.env.XDG_CONFIG_HOME,
+        vim.env.NVIM_APPNAME
+      )
     )
   )
+  vim.cmd("cquit 1")
 end

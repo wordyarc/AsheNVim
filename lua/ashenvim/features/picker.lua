@@ -40,7 +40,6 @@ local M = {}
 ---@field cwd? string
 ---@field ignore_current? boolean
 ---@field preview? boolean
----@field selection? boolean
 ---@field sort? "mru"
 ---@field word? boolean
 
@@ -155,7 +154,7 @@ function M.keys(picker)
     {
       "<leader>sw",
       open(picker, "grep_string", function()
-        return { cwd = root.get(), selection = true }
+        return { cwd = root.get() }
       end),
       mode = "x",
       desc = "Selection (root)",
@@ -163,7 +162,7 @@ function M.keys(picker)
     {
       "<leader>sW",
       open(picker, "grep_string", function()
-        return { cwd = root.cwd(), selection = true }
+        return { cwd = root.cwd() }
       end),
       mode = "x",
       desc = "Selection (cwd)",

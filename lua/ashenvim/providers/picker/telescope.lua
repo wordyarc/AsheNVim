@@ -58,15 +58,6 @@ function M.open(action, opts)
   require("telescope.builtin")[builtin](telescope_opts)
 end
 
-local function find_command()
-  if vim.fn.executable("rg") == 1 then
-    return { "rg", "--files", "--hidden", "--color", "never", "--glob", "!.git/*" }
-  end
-  if vim.fn.executable("fd") == 1 then
-    return { "fd", "--type", "f", "--hidden", "--exclude", ".git" }
-  end
-end
-
 ---@return LazyPluginSpec
 function M.spec()
   return {
@@ -97,12 +88,6 @@ function M.spec()
             },
           },
           path_display = { "smart" },
-        },
-        pickers = {
-          find_files = {
-            find_command = find_command(),
-            hidden = true,
-          },
         },
       }
     end,

@@ -1,10 +1,14 @@
 local M = {}
 
+local function open_diagnostic_float(_, buf)
+  vim.diagnostic.open_float({ bufnr = buf, scope = "cursor", focus = false })
+end
+
 local function diagnostic_jump(count, severity)
   return function()
     vim.diagnostic.jump({
       count = count * vim.v.count1,
-      float = true,
+      on_jump = open_diagnostic_float,
       severity = severity,
     })
   end

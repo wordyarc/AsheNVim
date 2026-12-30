@@ -13,6 +13,9 @@ local parsers = {
   "vimdoc",
 }
 
+-- nvim-treesitter reruns the indent query over the whole tree after every edit.
+local max_indent_lines = 5000
+
 local function has_query(lang, query)
   return #vim.api.nvim_get_runtime_file(("queries/%s/%s.scm"):format(lang, query), false) > 0
 end
@@ -47,14 +50,14 @@ local function enable(buf)
     return lang
   end
 
-  if has_query(lang, "indents") then
+  if has_query(lang, "indents") and vim.api.nvim_buf_line_count(buf) <= max_indent_lines then
     vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
   end
 
   if has_query(lang, "folds") then
     for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-      vim.wo[win].foldmethod = "expr"
-      vim.wo[win].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+      vim.wo[win][0].foldmethod = "expr"
+      vim.wo[win][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
     end
   end
 end

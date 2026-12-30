@@ -11,14 +11,10 @@ function M.spec()
     dependencies = {
       "rafamadriz/friendly-snippets",
     },
-    opts_extend = { "sources.default" },
     opts = {
       keymap = {
         preset = "enter",
         ["<C-y>"] = { "select_and_accept" },
-      },
-      appearance = {
-        nerd_font_variant = "mono",
       },
       completion = {
         documentation = {
@@ -33,12 +29,6 @@ function M.spec()
       },
       signature = {
         enabled = true,
-      },
-      sources = {
-        default = { "lsp", "path", "snippets", "buffer" },
-      },
-      fuzzy = {
-        implementation = "prefer_rust_with_warning",
       },
     },
   }

@@ -30,11 +30,7 @@ function M.new(fallback)
       local fff = require("fff")
 
       if action == "files" then
-        if opts.cwd then
-          fff.find_files_in_dir(opts.cwd)
-        else
-          fff.find_files()
-        end
+        fff.find_files_in_dir(opts.cwd)
       elseif action == "grep" then
         fff.live_grep({ cwd = opts.cwd })
       elseif action == "grep_string" then
@@ -67,6 +63,7 @@ function M.spec(opts)
     keys = opts.keys,
     opts = {
       lazy_sync = true,
+      logging = { log_level = "warn" },
     },
   }
 end

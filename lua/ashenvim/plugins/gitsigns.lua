@@ -52,7 +52,7 @@ end
 function M.spec()
   return {
     "lewis6991/gitsigns.nvim",
-    event = { "BufReadPre", "BufNewFile" },
+    event = "VeryLazy",
     keys = {
       { "<leader>uG", toggle_signs, desc = "Toggle git signs" },
     },

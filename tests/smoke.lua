@@ -45,6 +45,29 @@ t.describe("keymaps", function()
   end
 end)
 
+t.describe("diagnostic jumps", function()
+  t.it("shows the target diagnostic in a float", function()
+    local buf = h.open(h.project({ ["notes.txt"] = { "one", "two" } }) .. "/notes.txt")
+    local namespace = vim.api.nvim_create_namespace("ashenvim-test")
+    vim.diagnostic.set(namespace, buf, { { lnum = 1, col = 0, message = "broken" } })
+
+    vim.fn.maparg("]d", "n", false, true).callback()
+
+    local function float()
+      return vim.iter(vim.api.nvim_list_wins()):find(function(win)
+        return vim.api.nvim_win_get_config(win).relative ~= ""
+      end)
+    end
+    h.wait_for("the diagnostic float did not open", function()
+      return float() ~= nil
+    end)
+    t.cleanup(function()
+      vim.api.nvim_win_close(float(), true)
+    end)
+    h.eq(vim.api.nvim_win_get_cursor(0)[1], 2)
+  end)
+end)
+
 local bootstrap = require("ashenvim.bootstrap")
 local specs = bootstrap.build()
 local function spec(name)
@@ -204,10 +227,9 @@ t.describe("git specs", function()
     end
   end)
 
-  t.it("loads gitsigns on buffer read with buffer mappings", function()
+  t.it("loads gitsigns after the first screen with buffer mappings", function()
     local gitsigns = spec("lewis6991/gitsigns.nvim")
-    h.has(gitsigns.event, "BufReadPre")
-    h.has(gitsigns.event, "BufNewFile")
+    h.eq(gitsigns.event, "VeryLazy")
     h.eq(type(gitsigns.opts.on_attach), "function")
     h.eq(type(h.key(gitsigns, "<leader>uG")[2]), "function")
   end)
@@ -247,10 +269,9 @@ t.describe("editing specs", function()
     h.has(treesitter.opts.ensure_installed, "rust")
   end)
 
-  t.it("loads LSP on buffer read with completion as a dependency", function()
+  t.it("loads LSP after the first screen with completion as a dependency", function()
     local lsp = spec("neovim/nvim-lspconfig")
-    h.has(lsp.event, "BufReadPre")
-    h.has(lsp.event, "BufNewFile")
+    h.eq(lsp.event, "VeryLazy")
     h.has(lsp.dependencies, "saghen/blink.cmp")
   end)
 end)

@@ -15,7 +15,7 @@ case "${1:-}" in
   all) set -- "$config_dir"/tests/*.lua "$config_dir"/tests/integration/*.lua ;;
 esac
 
-nvim -u NONE -l "$config_dir/tests/lib/lock_drift.lua"
+nvim -u NONE -l "$config_dir/tests/lib/lock_drift.lua" || exit 1
 
 status=0
 for spec in "$@"; do

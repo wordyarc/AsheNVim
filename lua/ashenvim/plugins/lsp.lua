@@ -38,7 +38,7 @@ function M.spec(providers)
     },
     {
       "neovim/nvim-lspconfig",
-      event = { "BufReadPre", "BufNewFile" },
+      event = "VeryLazy",
       dependencies = {
         "mason-org/mason.nvim",
         -- Registers its LSP client capabilities on load, so it must load before servers start.
