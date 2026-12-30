@@ -15,7 +15,8 @@ function M.setup()
     group = group,
     desc = "Highlight yanked text",
     callback = function()
-      vim.hl.on_yank()
+      local highlight = vim.hl.hl_op or vim.hl.on_yank
+      highlight()
     end,
   })
 

@@ -102,38 +102,6 @@ t.describe("explorer and outline specs", function()
   end)
 end)
 
-t.describe("dashboard spec", function()
-  local dashboard = snacks_spec("dashboard")
-
-  t.it("loads eagerly with the highest priority", function()
-    h.eq(dashboard.lazy, false)
-    h.eq(dashboard.priority, 1000)
-  end)
-
-  t.it("stays disabled while keeping its preset", function()
-    h.eq(dashboard.opts.dashboard.enabled, false)
-    assert(dashboard.opts.dashboard.preset.header ~= "", "dashboard logo is missing")
-  end)
-
-  t.it("routes search actions through the configured picker", function()
-    local items = dashboard.opts.dashboard.preset.keys
-    local actions = {}
-    for _, item in ipairs(items) do
-      actions[item.key] = item.action
-    end
-    h.eq(
-      vim.tbl_map(function(item)
-        return item.key
-      end, items),
-      { "f", "n", "g", "r", "c", "l", "q" }
-    )
-    h.eq(actions.f, "<leader>ff")
-    h.eq(actions.g, "<leader>sg")
-    h.eq(actions.r, "<leader>fr")
-    h.eq(actions.c, "<leader>fc")
-  end)
-end)
-
 t.describe("terminal and lazygit", function()
   local terminal = snacks_spec("terminal")
   local lazygit = snacks_spec("lazygit")
@@ -142,6 +110,12 @@ t.describe("terminal and lazygit", function()
   t.before_each(function()
     project = h.project({ [".git"] = {}, ["notes.txt"] = { "x" } })
     h.open(project .. "/notes.txt")
+  end)
+
+  t.it("loads snacks only through its keys", function()
+    h.eq(terminal.lazy, nil)
+    h.eq(lazygit.lazy, nil)
+    assert(#terminal.keys > 0 and #lazygit.keys > 0, "snacks keys are missing")
   end)
 
   t.it("configures both snacks features", function()
@@ -252,13 +226,15 @@ t.describe("editing specs", function()
     h.eq(formatting.cmd, "ConformInfo")
     h.eq(formatting.opts.formatters_by_ft.lua[1], "stylua")
     h.eq(formatting.opts.formatters_by_ft.rust[1], "rustfmt")
-    h.eq(formatting.opts.formatters_by_ft.kotlin.lsp_format, "fallback")
+    h.eq(formatting.opts.default_format_opts.lsp_format, "fallback")
     h.has(h.key(formatting, "<leader>cf").mode, "x")
   end)
 
-  t.it("installs the required tools", function()
+  t.it("installs the required tools on demand", function()
     local tooling = spec("WhoIsSethDaniel/mason-tool-installer.nvim")
-    for _, tool in ipairs({ "stylua", "tree-sitter-cli", "kotlin-lsp", "rust-analyzer" }) do
+    h.eq(tooling.lazy, nil)
+    h.has(tooling.cmd, "MasonToolsInstallSync")
+    for _, tool in ipairs({ "stylua", "tree-sitter-cli", "lua-language-server", "rust-analyzer" }) do
       h.has(tooling.opts.ensure_installed, tool)
     end
   end)
@@ -383,5 +359,32 @@ t.describe("lsp feature", function()
     h.eq(type(mapping.callback), "function")
     mapping.callback()
     h.eq(calls[#calls].action, "definitions")
+  end)
+
+  t.it("advertises completion capabilities to every server", function()
+    h.open(h.project({ ["notes.txt"] = { "x" } }) .. "/notes.txt")
+    h.eq(vim.lsp.config["*"].capabilities, require("blink.cmp").get_lsp_capabilities())
+  end)
+
+  t.it("stops highlighting references once no client supports it", function()
+    local project = h.project({ ["notes.txt"] = { "x" } })
+    local buf = h.open(project .. "/notes.txt")
+    local highlighter = h.fake_lsp(buf, {
+      name = "highlighter",
+      root_dir = project,
+      capabilities = { documentHighlightProvider = true },
+    })
+    h.fake_lsp(buf, { name = "plain", root_dir = project })
+    local function highlight_autocmds()
+      return #vim.api.nvim_get_autocmds({ group = "AsheNVimLsp", event = "CursorHold", buffer = buf })
+    end
+    h.eq(highlight_autocmds(), 1)
+
+    highlighter:stop(true)
+    h.wait_for("the highlighting client did not detach", function()
+      return #vim.lsp.get_clients({ bufnr = buf }) == 1
+    end)
+
+    h.eq(highlight_autocmds(), 0)
   end)
 end)

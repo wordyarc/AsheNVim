@@ -49,6 +49,8 @@ function M.setup()
   opt.timeoutlen = 300
   opt.undofile = true
   opt.undolevels = 10000
+  -- Every external change snapshots the whole buffer into its undo file up to this many lines.
+  opt.undoreload = 1000
   opt.updatetime = 200
   opt.virtualedit = "block"
   opt.wildmode = "longest:full,full"

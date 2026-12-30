@@ -2,12 +2,6 @@ local M = {}
 
 M.plugin = "saghen/blink.cmp"
 
----@param capabilities? lsp.ClientCapabilities
----@return lsp.ClientCapabilities
-function M.capabilities(capabilities)
-  return require("blink.cmp").get_lsp_capabilities(capabilities)
-end
-
 ---@return LazyPluginSpec
 function M.spec()
   return {

@@ -6,18 +6,21 @@
 set -u
 
 config_dir=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
+XDG_CONFIG_HOME=$(dirname "$config_dir")
+NVIM_APPNAME=$(basename "$config_dir")
+export XDG_CONFIG_HOME NVIM_APPNAME
 
 case "${1:-}" in
   "") set -- "$config_dir"/tests/*.lua ;;
   all) set -- "$config_dir"/tests/*.lua "$config_dir"/tests/integration/*.lua ;;
 esac
 
+nvim -u NONE -l "$config_dir/tests/lib/lock_drift.lua"
+
 status=0
 for spec in "$@"; do
   printf '== %s\n' "${spec#"$config_dir"/}"
-  XDG_CONFIG_HOME="$(dirname "$config_dir")" \
-  NVIM_APPNAME="$(basename "$config_dir")" \
-    nvim -u "$config_dir/init.lua" -l "$config_dir/tests/lib/run.lua" "$spec" || status=1
+  nvim -u "$config_dir/init.lua" -l "$config_dir/tests/lib/run.lua" "$spec" || status=1
   echo
 done
 

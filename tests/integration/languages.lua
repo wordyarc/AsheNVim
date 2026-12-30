@@ -70,37 +70,8 @@ t.describe("rust", function()
 end)
 
 t.describe("kotlin", function()
-  local buf, client
-
-  t.before_all(function()
-    local project = h.project({
-      ["settings.gradle.kts"] = { 'rootProject.name = "ashenvim-smoke"' },
-      ["build.gradle.kts"] = { "plugins {", '  kotlin("multiplatform") version "2.2.0"', "}", "kotlin { jvm() }" },
-      ["src/commonMain/kotlin/Main.kt"] = { "fun main() {", '  println("AsheNVim")', "}" },
-    })
-    buf = h.open(project .. "/src/commonMain/kotlin/Main.kt")
-    client = wait_for_client("kotlin_lsp", buf)
-  end)
-
-  t.it("attaches kotlin-lsp with hover, completion and formatting", function()
-    assert_supports(client, buf, "textDocument/hover", "textDocument/completion", "textDocument/formatting")
-  end)
-
   t.it("loads the kotlin parser", function()
-    assert_parser(buf, "kotlin")
-  end)
-
-  t.it("formats through the LSP", function()
-    keep_content(buf)
-    vim.cmd("Lazy load conform.nvim")
-    local done, format_error = false
-    require("conform").format({ bufnr = buf, async = true, lsp_format = "fallback", timeout_ms = 30000 }, function(err)
-      format_error = err
-      done = true
-    end)
-    h.wait_for("Kotlin LSP formatting timed out", function()
-      return done
-    end, 40000)
-    h.eq(format_error, nil)
+    local project = h.project({ ["Main.kt"] = { "fun main() {", '  println("AsheNVim")', "}" } })
+    assert_parser(h.open(project .. "/Main.kt"), "kotlin")
   end)
 end)

@@ -2,13 +2,11 @@ local M = {}
 
 ---@class AshenCompletionProvider
 ---@field plugin string
----@field capabilities fun(capabilities?: lsp.ClientCapabilities): lsp.ClientCapabilities
 
 ---@param providers { picker: AshenPickerProvider, completion: AshenCompletionProvider }
 ---@return LazySpec
 function M.spec(providers)
   local servers = {
-    kotlin_lsp = {},
     lua_ls = {
       settings = {
         Lua = {
@@ -20,7 +18,7 @@ function M.spec(providers)
           },
           workspace = {
             checkThirdParty = false,
-            library = { vim.env.VIMRUNTIME },
+            library = { vim.env.VIMRUNTIME, require("ashenvim.core.lazy").path },
           },
         },
       },
@@ -43,8 +41,7 @@ function M.spec(providers)
       event = { "BufReadPre", "BufNewFile" },
       dependencies = {
         "mason-org/mason.nvim",
-        "mason-org/mason-lspconfig.nvim",
-        -- Completion capabilities are configured during LSP setup, so this loads with LSP.
+        -- Registers its LSP client capabilities on load, so it must load before servers start.
         providers.completion.plugin,
       },
       config = function()
@@ -60,17 +57,10 @@ function M.spec(providers)
           },
         })
 
-        local capabilities = providers.completion.capabilities()
-        vim.lsp.config("*", { capabilities = capabilities })
-
         for server, config in pairs(servers) do
           vim.lsp.config(server, config)
         end
 
-        require("mason-lspconfig").setup({
-          ensure_installed = vim.tbl_keys(servers),
-          automatic_enable = false,
-        })
         vim.lsp.enable(vim.tbl_keys(servers))
       end,
     },

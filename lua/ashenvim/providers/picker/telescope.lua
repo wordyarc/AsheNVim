@@ -10,13 +10,10 @@ local actions = {
   definitions = "lsp_definitions",
   diagnostics = "diagnostics",
   document_symbols = "lsp_document_symbols",
-  files = "find_files",
   git_commits = "git_commits",
   git_files = "git_files",
   git_stash = "git_stash",
   git_status = "git_status",
-  grep = "live_grep",
-  grep_string = "grep_string",
   help = "help_tags",
   highlights = "highlights",
   implementations = "lsp_implementations",
@@ -36,11 +33,6 @@ local actions = {
   workspace_symbols = "lsp_dynamic_workspace_symbols",
 }
 
-local function visual_selection()
-  local lines = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = vim.fn.mode() })
-  return table.concat(lines, "\n")
-end
-
 ---@param action AshenPickerAction
 ---@param opts? AshenPickerOptions
 function M.open(action, opts)
@@ -49,10 +41,7 @@ function M.open(action, opts)
 
   opts = opts or {}
   local telescope_opts = { cwd = opts.cwd }
-  if action == "files" then
-    telescope_opts.hidden = true
-    telescope_opts.follow = true
-  elseif action == "oldfiles" and opts.cwd then
+  if action == "oldfiles" and opts.cwd then
     telescope_opts.only_cwd = true
   elseif action == "buffers" then
     telescope_opts.sort_mru = opts.sort == "mru"
@@ -60,9 +49,6 @@ function M.open(action, opts)
     telescope_opts.ignore_current_buffer = opts.ignore_current == true
   elseif action == "diagnostics" then
     telescope_opts.bufnr = opts.buffer
-  elseif action == "grep_string" then
-    telescope_opts.word_match = opts.word and "-w" or nil
-    telescope_opts.search = opts.selection and visual_selection() or nil
   elseif action == "colorschemes" then
     telescope_opts.enable_preview = opts.preview == true
   elseif action == "definitions" or action == "implementations" or action == "type_definitions" then
@@ -81,14 +67,11 @@ local function find_command()
   end
 end
 
----@param opts? { keys?: LazyKeysSpec[] }
 ---@return LazyPluginSpec
-function M.spec(opts)
-  opts = opts or {}
+function M.spec()
   return {
     "nvim-telescope/telescope.nvim",
     cmd = "Telescope",
-    keys = opts.keys,
     dependencies = {
       "nvim-lua/plenary.nvim",
       "nvim-tree/nvim-web-devicons",

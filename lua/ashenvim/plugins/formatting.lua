@@ -10,10 +10,7 @@ function M.spec()
       {
         "<leader>cf",
         function()
-          require("conform").format({
-            async = true,
-            lsp_format = "fallback",
-          })
+          require("conform").format({ async = true })
         end,
         mode = { "n", "x" },
         desc = "Format",
@@ -24,9 +21,8 @@ function M.spec()
         lsp_format = "fallback",
       },
       formatters_by_ft = {
-        kotlin = { lsp_format = "fallback" },
         lua = { "stylua" },
-        rust = { "rustfmt", lsp_format = "fallback" },
+        rust = { "rustfmt" },
       },
     },
   }

@@ -122,7 +122,10 @@ local function in_process_server(capabilities)
     end
 
     function server.terminate()
-      closing = true
+      if not closing then
+        closing = true
+        dispatchers.on_exit(0, 15)
+      end
     end
 
     return server
@@ -130,10 +133,10 @@ local function in_process_server(capabilities)
 end
 
 ---@param buf integer
----@param opts { root_dir: string, capabilities?: table, workspace_folders?: string[] }
+---@param opts { name?: string, root_dir: string, capabilities?: table, workspace_folders?: string[] }
 ---@return vim.lsp.Client
 function M.fake_lsp(buf, opts)
-  local name = "ashenvim-test-" .. buf
+  local name = opts.name or "ashenvim-test-" .. buf
   local workspace_folders
   if opts.workspace_folders then
     workspace_folders = vim.tbl_map(function(folder)

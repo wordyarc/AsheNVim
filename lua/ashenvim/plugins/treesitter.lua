@@ -17,6 +17,26 @@ local function has_query(lang, query)
   return #vim.api.nvim_get_runtime_file(("queries/%s/%s.scm"):format(lang, query), false) > 0
 end
 
+-- Mason provides the tree-sitter CLI and puts it on PATH when it loads.
+local function load_cli()
+  require("mason")
+  return vim.fn.executable("tree-sitter") == 1
+end
+
+---@async
+local function update_parsers()
+  if not load_cli() then
+    return
+  end
+  local done = false
+  require("nvim-treesitter").update():await(function()
+    done = true
+  end)
+  while not done do
+    coroutine.yield()
+  end
+end
+
 ---@return string? lang the language that could not be started, if any
 local function enable(buf)
   local lang = vim.treesitter.language.get_lang(vim.bo[buf].filetype)
@@ -45,7 +65,7 @@ function M.spec()
     "nvim-treesitter/nvim-treesitter",
     branch = "main",
     lazy = false,
-    build = ":TSUpdate",
+    build = update_parsers,
     opts = {
       ensure_installed = parsers,
     },
@@ -63,7 +83,7 @@ function M.spec()
 
       local installing = false
       local function install_missing()
-        if installing or vim.fn.executable("tree-sitter") == 0 then
+        if installing then
           return
         end
 
@@ -73,6 +93,10 @@ function M.spec()
         end, opts.ensure_installed)
         if #missing == 0 then
           enable_loaded()
+          return
+        end
+
+        if not load_cli() then
           return
         end
 

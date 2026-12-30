@@ -67,8 +67,8 @@ t.describe("root.get", function()
       ["crate/src/main.txt"] = { "x" },
     })
     local buf = h.open(project .. "/crate/src/main.txt")
-    h.fake_lsp(buf, { root_dir = project })
-    h.eq(root.get(buf), project)
+    h.fake_lsp(buf, { root_dir = project .. "/crate" })
+    h.eq(root.get(buf), project .. "/crate")
   end)
 
   t.it("prefers the deepest workspace folder containing the file", function()

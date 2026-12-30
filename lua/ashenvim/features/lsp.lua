@@ -83,7 +83,15 @@ function M.setup(picker)
     group = group,
     desc = "Clear LSP references",
     callback = function(event)
-      vim.lsp.util.buf_clear_references(event.buf)
+      local buf = event.buf
+      vim.lsp.util.buf_clear_references(buf)
+
+      local still_supported = vim.iter(vim.lsp.get_clients({ bufnr = buf })):any(function(client)
+        return client.id ~= event.data.client_id and client:supports_method("textDocument/documentHighlight", buf)
+      end)
+      if not still_supported then
+        vim.api.nvim_clear_autocmds({ group = group, buffer = buf })
+      end
     end,
   })
 end
