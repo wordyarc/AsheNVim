@@ -86,7 +86,11 @@ function M.setup()
     return "<Esc>"
   end, { expr = true, desc = "Escape and clear search" })
 
-  map("n", "<leader>ur", "<cmd>nohlsearch<bar>diffupdate<bar>normal! <C-L><cr>", { desc = "Redraw and clear search" })
+  map("n", "<leader>ur", function()
+    vim.cmd("nohlsearch | diffupdate")
+    vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace("nvim.multicursor"), 0, -1)
+    vim.cmd.normal({ vim.keycode("<C-L>"), bang = true })
+  end, { desc = "Redraw, clear search and multicursors" })
   map("n", "n", "'Nn'[v:searchforward].'zv'", { expr = true, desc = "Next search result" })
   map("x", "n", "'Nn'[v:searchforward]", { expr = true, desc = "Next search result" })
   map("o", "n", "'Nn'[v:searchforward]", { expr = true, desc = "Next search result" })

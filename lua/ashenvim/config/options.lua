@@ -57,6 +57,16 @@ function M.setup()
   o.winborder = "rounded"
   o.winminwidth = 5
   o.wrap = false
+
+  vim.diagnostic.config({
+    severity_sort = true,
+    underline = true,
+    update_in_insert = false,
+    virtual_text = {
+      source = "if_many",
+      spacing = 2,
+    },
+  })
 end
 
 return M

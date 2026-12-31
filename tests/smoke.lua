@@ -117,6 +117,22 @@ t.describe("diagnostic jumps", function()
   end)
 end)
 
+t.describe("redraw mapping", function()
+  t.it("clears multicursors, since <C-l> moves between windows", function()
+    h.open(h.project({ ["notes.txt"] = { "one", "two" } }) .. "/notes.txt")
+    local namespace = vim.api.nvim_create_namespace("nvim.multicursor")
+    local function cursors()
+      return #vim.api.nvim_buf_get_extmarks(0, namespace, 0, -1, {})
+    end
+    vim.api.nvim_feedkeys("Qj", "xt", false)
+    h.eq(cursors(), 1)
+
+    vim.api.nvim_feedkeys(vim.keycode("<leader>ur"), "xt", false)
+
+    h.eq(cursors(), 0)
+  end)
+end)
+
 local bootstrap = require("ashenvim.bootstrap")
 local specs = bootstrap.build()
 local function spec(name)

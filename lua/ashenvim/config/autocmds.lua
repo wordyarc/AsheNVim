@@ -15,9 +15,12 @@ function M.setup()
     group = group,
     desc = "Keep splits equally sized",
     callback = function()
-      local tab = vim.fn.tabpagenr()
+      local current, previous = vim.fn.tabpagenr(), vim.fn.tabpagenr("#")
       vim.cmd("tabdo wincmd =")
-      vim.cmd("tabnext " .. tab)
+      if previous > 0 then
+        vim.cmd.tabnext(previous)
+      end
+      vim.cmd.tabnext(current)
     end,
   })
 
@@ -25,7 +28,9 @@ function M.setup()
     group = group,
     desc = "Restore the last cursor position",
     callback = function(event)
-      if vim.bo[event.buf].filetype == "gitcommit" or vim.b[event.buf].ashenvim_last_location then
+      -- This runs before filetype detection, so 'filetype' is still empty here.
+      local is_commit = vim.filetype.match({ buf = event.buf }) == "gitcommit"
+      if is_commit or vim.b[event.buf].ashenvim_last_location then
         return
       end
       vim.b[event.buf].ashenvim_last_location = true
@@ -40,10 +45,14 @@ function M.setup()
   vim.api.nvim_create_autocmd("FileType", {
     group = group,
     desc = "Close utility windows with q",
-    pattern = { "checkhealth", "help", "lspinfo", "man", "qf" },
+    pattern = { "checkhealth", "help", "man", "qf" },
     callback = function(event)
       vim.bo[event.buf].buflisted = false
-      vim.keymap.set("n", "q", "<cmd>close<cr>", {
+      vim.keymap.set("n", "q", function()
+        if not pcall(vim.cmd.close) then
+          vim.cmd.bdelete()
+        end
+      end, {
         buf = event.buf,
         silent = true,
         desc = "Close window",

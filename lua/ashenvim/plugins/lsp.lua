@@ -66,16 +66,6 @@ function M.spec(picker)
       config = function()
         require("ashenvim.features.lsp").setup(picker)
 
-        vim.diagnostic.config({
-          severity_sort = true,
-          underline = true,
-          update_in_insert = false,
-          virtual_text = {
-            source = "if_many",
-            spacing = 2,
-          },
-        })
-
         for server, config in pairs(servers) do
           vim.lsp.config(server, config)
         end

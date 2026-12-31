@@ -28,16 +28,24 @@ end
 
 ---@async
 local function update_parsers()
+  local treesitter = require("nvim-treesitter")
   if not load_cli() then
+    assert(
+      #treesitter.get_installed("parsers") == 0,
+      "Installed parsers no longer match their queries: the tree-sitter CLI is missing.\n"
+        .. "Run :MasonToolsInstall, then :Lazy build nvim-treesitter"
+    )
     return
   end
-  local done = false
-  require("nvim-treesitter").update():await(function()
-    done = true
+
+  local done, err, updated = false, nil, nil
+  treesitter.update():await(function(...)
+    done, err, updated = true, ...
   end)
   while not done do
     coroutine.yield()
   end
+  assert(updated, err or "Some parsers were not updated, see :TSLog")
 end
 
 ---@return string? lang the language that could not be started, if any
