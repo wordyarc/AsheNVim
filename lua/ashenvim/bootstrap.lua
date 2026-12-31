@@ -21,7 +21,7 @@ function M.build()
     require("ashenvim.providers.picker.fff").spec({
       keys = require("ashenvim.features.picker").keys(picker),
     }),
-    general_picker.spec(),
+    general_picker.spec({ on_open = picker.on_general_open }),
   }
 
   return vim.list_extend(specs, require("ashenvim.plugins.lsp").spec(picker))

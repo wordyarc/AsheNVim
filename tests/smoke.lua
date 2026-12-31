@@ -139,6 +139,15 @@ t.describe("bootstrap.build", function()
       assert(entry ~= rebuilt[index], "same spec table returned twice: " .. tostring(entry[1]))
     end
   end)
+
+  t.it("does not take the Telescope hook away from the running picker", function()
+    local function hook()
+      return vim.api.nvim_get_autocmds({ group = "AsheNVimTelescope" })[1].id
+    end
+    local running = hook()
+    bootstrap.build()
+    h.eq(hook(), running)
+  end)
 end)
 
 ---@param filetype string
@@ -282,6 +291,15 @@ t.describe("terminal and lazygit", function()
 end)
 
 t.describe("git specs", function()
+  t.it("draws a sign for every kind of hunk", function()
+    local opts = spec("lewis6991/gitsigns.nvim").opts
+    for _, signs in ipairs({ opts.signs, opts.signs_staged }) do
+      for kind, sign in pairs(signs) do
+        assert(sign.text ~= "", kind .. " has an empty sign")
+      end
+    end
+  end)
+
   t.it("closes diffview with q from every main panel", function()
     local opts = spec("sindrets/diffview.nvim").opts --[[@as fun(): table]]
     local keymaps = opts().keymaps
@@ -306,9 +324,6 @@ local function recording_picker()
   local picker = {
     open = function(action, opts)
       calls[#calls + 1] = { action = action, opts = opts }
-    end,
-    on_open = function(callback)
-      calls.opened = callback
     end,
   }
   return calls, picker
@@ -386,7 +401,7 @@ t.describe("fff provider", function()
   t.it("hands other actions to the general picker and resumes there", function()
     provider.open("grep", { cwd = "/tmp/project" })
     provider.open("buffers", { sort = "mru", ignore_current = true })
-    calls.opened()
+    provider.on_general_open()
     provider.open("resume")
     h.eq({ calls[1], calls[2] }, {
       { action = "buffers", opts = { sort = "mru", ignore_current = true } },
@@ -420,9 +435,12 @@ t.describe("telescope provider", function()
   t.it("reports the pickers it opens", function()
     local telescope = require("ashenvim.providers.picker.telescope")
     local opened = 0
-    telescope.on_open(function()
-      opened = opened + 1
-    end)
+    local telescope_spec = telescope.spec({
+      on_open = function()
+        opened = opened + 1
+      end,
+    })
+    telescope_spec.init(telescope_spec)
 
     telescope.open("registers")
     t.cleanup(function()

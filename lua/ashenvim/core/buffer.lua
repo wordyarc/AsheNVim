@@ -1,19 +1,31 @@
 local M = {}
 
-local function replacement_for(target)
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if
-      buf ~= target
-      and vim.api.nvim_buf_is_valid(buf)
-      and vim.api.nvim_buf_is_loaded(buf)
-      and vim.bo[buf].buflisted
-      and vim.bo[buf].buftype == ""
-    then
-      return buf
-    end
-  end
+local function is_file_buffer(buf)
+  return vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buflisted and vim.bo[buf].buftype == ""
+end
 
-  return vim.api.nvim_create_buf(true, false)
+local function alternate_in(win)
+  return vim.api.nvim_win_call(win, function()
+    return vim.fn.bufnr("#")
+  end)
+end
+
+local function last_used_except(target)
+  local candidates = vim.tbl_filter(function(info)
+    return info.bufnr ~= target and is_file_buffer(info.bufnr)
+  end, vim.fn.getbufinfo({ buflisted = 1 }))
+  table.sort(candidates, function(a, b)
+    return a.lastused > b.lastused
+  end)
+  return candidates[1] and candidates[1].bufnr
+end
+
+local function replacement_for(target, win)
+  local alternate = alternate_in(win)
+  if alternate ~= target and is_file_buffer(alternate) then
+    return alternate
+  end
+  return last_used_except(target) or vim.api.nvim_create_buf(true, false)
 end
 
 ---@param buf? integer
@@ -35,11 +47,8 @@ function M.delete(buf, opts)
     return vim.api.nvim_win_get_buf(win) == buf
   end, vim.api.nvim_list_wins())
 
-  if #windows > 0 then
-    local replacement = replacement_for(buf)
-    for _, win in ipairs(windows) do
-      vim.api.nvim_win_set_buf(win, replacement)
-    end
+  for _, win in ipairs(windows) do
+    vim.api.nvim_win_set_buf(win, replacement_for(buf, win))
   end
 
   local ok, err = pcall(vim.api.nvim_buf_delete, buf, { force = opts.force == true })

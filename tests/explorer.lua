@@ -18,5 +18,11 @@ t.describe("opening a directory", function()
     h.wait_for("the explorer did not replace the directory listing", function()
       return vim.deep_equal(shown(), { notes, "explorer" })
     end)
+
+    -- Neovim exits with code 1 when it quits before the first scan has started its file watcher.
+    h.wait_for("the explorer did not list the directory", function()
+      local listing = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(vim.fn.win_getid(2)), 0, -1, false)
+      return table.concat(listing, "\n"):find("notes.txt", 1, true) ~= nil
+    end)
   end)
 end)
