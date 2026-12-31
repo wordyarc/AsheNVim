@@ -3,21 +3,11 @@ local M = {}
 function M.setup()
   local group = vim.api.nvim_create_augroup("AsheNVim", { clear = true })
 
-  vim.api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
-    group = group,
-    desc = "Reload files changed outside Neovim",
-    callback = function()
-      vim.cmd("checktime")
-    end,
-  })
-
   vim.api.nvim_create_autocmd("TextYankPost", {
     group = group,
     desc = "Highlight yanked text",
     callback = function()
-      ---@diagnostic disable-next-line: deprecated -- vim.hl.hl_op() requires Neovim 0.13
-      local highlight = vim.hl.hl_op or vim.hl.on_yank
-      highlight()
+      vim.hl.hl_op()
     end,
   })
 
@@ -54,7 +44,7 @@ function M.setup()
     callback = function(event)
       vim.bo[event.buf].buflisted = false
       vim.keymap.set("n", "q", "<cmd>close<cr>", {
-        buffer = event.buf,
+        buf = event.buf,
         silent = true,
         desc = "Close window",
       })

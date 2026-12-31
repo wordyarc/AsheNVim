@@ -8,7 +8,7 @@ function M.setup(picker)
     local autocmds = vim.api.nvim_get_autocmds({
       group = group,
       event = "CursorHold",
-      buffer = buf,
+      buf = buf,
     })
     if #autocmds > 0 then
       return
@@ -16,12 +16,12 @@ function M.setup(picker)
 
     vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
       group = group,
-      buffer = buf,
+      buf = buf,
       callback = vim.lsp.buf.document_highlight,
     })
     vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
       group = group,
-      buffer = buf,
+      buf = buf,
       callback = vim.lsp.buf.clear_references,
     })
   end
@@ -39,7 +39,7 @@ function M.setup(picker)
 
       local function map(method, mode, lhs, rhs, desc)
         if method == nil or supports(method) then
-          vim.keymap.set(mode, lhs, rhs, { buffer = buf, silent = true, desc = desc })
+          vim.keymap.set(mode, lhs, rhs, { buf = buf, silent = true, desc = desc })
         end
       end
 
@@ -91,7 +91,7 @@ function M.setup(picker)
         return client.id ~= event.data.client_id and client:supports_method("textDocument/documentHighlight", buf)
       end)
       if not still_supported then
-        vim.api.nvim_clear_autocmds({ group = group, buffer = buf })
+        vim.api.nvim_clear_autocmds({ group = group, buf = buf })
       end
     end,
   })

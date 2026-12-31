@@ -497,7 +497,7 @@ t.describe("lsp feature", function()
     })
     h.fake_lsp(buf, { name = "plain", root_dir = project })
     local function highlight_autocmds()
-      return #vim.api.nvim_get_autocmds({ group = "AsheNVimLsp", event = "CursorHold", buffer = buf })
+      return #vim.api.nvim_get_autocmds({ group = "AsheNVimLsp", event = "CursorHold", buf = buf })
     end
     h.eq(highlight_autocmds(), 1)
 

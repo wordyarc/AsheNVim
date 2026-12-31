@@ -140,8 +140,7 @@ function M.fake_lsp(buf, opts)
   local workspace_folders
   if opts.workspace_folders then
     workspace_folders = vim.tbl_map(function(folder)
-      ---@diagnostic disable-next-line: deprecated -- vim.uri.from_fname() requires Neovim 0.13
-      return { uri = vim.uri_from_fname(folder), name = folder }
+      return { uri = vim.uri.from_fname(folder), name = folder }
     end, opts.workspace_folders)
   end
 

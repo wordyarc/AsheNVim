@@ -7,8 +7,8 @@ function M.setup()
     return
   end
 
-  if vim.fn.has("nvim-0.12") == 0 then
-    error("AsheNVim requires Neovim >= 0.12")
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("AsheNVim requires Neovim >= 0.13")
   end
 
   require("ashenvim.config.options").setup()

@@ -62,8 +62,7 @@ function M.get(buf)
     end
 
     for _, folder in ipairs(client.workspace_folders or {}) do
-      ---@diagnostic disable-next-line: deprecated -- vim.uri.to_fname() requires Neovim 0.13
-      local workspace = vim.uri_to_fname(folder.uri)
+      local workspace = vim.uri.to_fname(folder.uri)
       if path == "" or contains(workspace, path) then
         roots[#roots + 1] = workspace
       end
