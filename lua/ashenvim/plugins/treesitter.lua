@@ -1,14 +1,18 @@
 local M = {}
 
 local parsers = {
+  "javascript",
   "kotlin",
   "lua",
   "luadoc",
   "markdown",
   "markdown_inline",
+  "python",
   "query",
   "rust",
   "toml",
+  "tsx",
+  "typescript",
   "vim",
   "vimdoc",
 }

@@ -14,9 +14,12 @@ function M.spec()
     opts = {
       ensure_installed = {
         "lua-language-server",
+        "ruff",
         "rust-analyzer",
         "stylua",
         "tree-sitter-cli",
+        "tsc",
+        "ty",
       },
       run_on_start = false,
     },

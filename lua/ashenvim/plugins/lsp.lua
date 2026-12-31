@@ -42,7 +42,10 @@ function M.spec(picker)
         },
       },
     },
+    ruff = {},
     rust_analyzer = {},
+    tsc = {},
+    ty = {},
   }
 
   return {
